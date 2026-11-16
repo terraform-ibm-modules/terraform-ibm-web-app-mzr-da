@@ -47,6 +47,17 @@ variable "use_legacy_network_interface" {
   default     = false
 }
 
+variable "kms_endpoint_type" {
+  type        = string
+  description = "The endpoint for communicating with the Key Protect. Possible values: `public`, `private`."
+  default     = "private"
+  validation {
+    condition     = can(regex("^(public|private)$", var.kms_endpoint_type))
+    error_message = "The kms_endpoint_type value must be 'public' or 'private'."
+  }
+}
+
+
 ############################################################################
 # Sample web application
 ############################################################################
