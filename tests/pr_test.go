@@ -68,6 +68,7 @@ func setupOptions(t *testing.T, prefix string, dir string, region string) *tests
 		Region:                 region,
 		DeleteWorkspaceOnFail:  false,
 		WaitJobCompleteMinutes: 120,
+		TerraformVersion:       "terraform_v1.12.2",
 		CloudInfoService:       sharedInfoSvc,
 	})
 
