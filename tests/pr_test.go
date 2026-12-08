@@ -2,7 +2,6 @@
 package test
 
 import (
-	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -11,7 +10,7 @@ import (
 	"github.com/gruntwork-io/terratest/modules/ssh"
 	"github.com/stretchr/testify/assert"
 	"github.com/terraform-ibm-modules/ibmcloud-terratest-wrapper/cloudinfo"
-	"github.com/terraform-ibm-modules/ibmcloud-terratest-wrapper/testschematic"
+	"github.com/terraform-ibm-modules/ibmcloud-terratest-wrapper/testhelper"
 )
 
 const defaultExampleTerraformDir = "solutions/e2e"
@@ -20,11 +19,7 @@ const defaultExampleTerraformDir = "solutions/e2e"
 const region1 = "us-south"
 const region2 = "us-east"
 
-var (
-	sharedInfoSvc *cloudinfo.CloudInfoService
-	sshPublicKey  string
-	sshPrivateKey string
-)
+var sharedInfoSvc *cloudinfo.CloudInfoService
 
 func TestMain(m *testing.M) {
 	var err error
@@ -36,8 +31,8 @@ func TestMain(m *testing.M) {
 	// creating ssh keys
 	tSsh := new(testing.T)
 	rsaKeyPair, _ := ssh.GenerateRSAKeyPairE(tSsh, 4096)
-	sshPublicKey = strings.TrimSuffix(rsaKeyPair.PublicKey, "\n") // removing trailing new lines
-	sshPrivateKey = "<<EOF\n" + rsaKeyPair.PrivateKey + "EOF"
+	sshPublicKey := strings.TrimSuffix(rsaKeyPair.PublicKey, "\n") // removing trailing new lines
+	sshPrivateKey := "<<EOF\n" + rsaKeyPair.PrivateKey + "EOF"
 	if err := os.Setenv("TF_VAR_ssh_key", sshPublicKey); err != nil {
 		tSsh.Fatalf("failed to set TF_VAR_ssh_key: %v", err) // pragma: allowlist secret
 	}
@@ -52,35 +47,13 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func setupOptions(t *testing.T, prefix string, dir string, region string) *testschematic.TestSchematicOptions {
-	options := testschematic.TestSchematicOptionsDefault(&testschematic.TestSchematicOptions{
-		Testing: t,
-		Prefix:  prefix,
-		TarIncludePatterns: []string{
-			"*.tf",
-			fmt.Sprintf("%s/*.tf", dir),
-			fmt.Sprintf("%s/*.tftpl", dir),
-			fmt.Sprintf("%s/templates/*", dir),
-			fmt.Sprintf("%s/postgresql/*/*", dir),
-		},
-		TemplateFolder:         dir,
-		Tags:                   []string{"test-schematic"},
-		Region:                 region,
-		DeleteWorkspaceOnFail:  false,
-		WaitJobCompleteMinutes: 120,
-		TerraformVersion:       "terraform_v1.12.2",
-		CloudInfoService:       sharedInfoSvc,
+func setupOptions(t *testing.T, prefix string, dir string, region string) *testhelper.TestOptions {
+	options := testhelper.TestOptionsDefaultWithVars(&testhelper.TestOptions{
+		Testing:      t,
+		TerraformDir: dir,
+		Prefix:       prefix,
+		Region:       region,
 	})
-
-	options.TerraformVars = []testschematic.TestSchematicTerraformVar{
-		{Name: "ibmcloud_api_key", Value: options.RequiredEnvironmentVars["TF_VAR_ibmcloud_api_key"], DataType: "string", Secure: true},
-		{Name: "region", Value: options.Region, DataType: "string"},
-		{Name: "prefix", Value: options.Prefix, DataType: "string"},
-		{Name: "ssh_key", Value: sshPublicKey, DataType: "string"},
-		{Name: "ssh_private_key", Value: sshPrivateKey, DataType: "string", Secure: true},
-		{Name: "sm_service_plan", Value: "trial", DataType: "string"},
-	}
-
 	return options
 }
 
@@ -89,8 +62,9 @@ func TestRunDefaultExample(t *testing.T) {
 
 	options := setupOptions(t, "webapp", defaultExampleTerraformDir, region1)
 
-	err := options.RunSchematicTest()
+	output, err := options.RunTestConsistency()
 	assert.Nil(t, err, "This should not have errored")
+	assert.NotNil(t, output, "Expected some output")
 }
 
 func TestRunUpgradeExample(t *testing.T) {
@@ -98,8 +72,9 @@ func TestRunUpgradeExample(t *testing.T) {
 
 	options := setupOptions(t, "webapp-u", defaultExampleTerraformDir, region2)
 
-	err := options.RunSchematicUpgradeTest()
+	output, err := options.RunTestUpgrade()
 	if !options.UpgradeTestSkipped {
 		assert.Nil(t, err, "This should not have errored")
+		assert.NotNil(t, output, "Expected some output")
 	}
 }

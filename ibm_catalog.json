@@ -231,9 +231,6 @@
               "key": "use_legacy_network_interface"
             },
             {
-              "key": "kms_endpoint_type"
-            },
-            {
               "key": "data_security_group"
             },
             {
