@@ -54,6 +54,7 @@ func setupOptions(t *testing.T, prefix string, dir string, region string) *testh
 		Prefix:       prefix,
 		Region:       region,
 	})
+	options.TerraformVars["kms_endpoint_type"] = "public"
 	return options
 }
 
