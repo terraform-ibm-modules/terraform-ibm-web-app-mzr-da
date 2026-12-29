@@ -47,6 +47,17 @@ variable "use_legacy_network_interface" {
   default     = false
 }
 
+variable "kms_endpoint_type" {
+  type        = string
+  description = "The service endpoint that the landing zone uses to communicate with the IBM Cloud Key Protect instance that it provisions. Allowed values: `public` or `private`. Use `private` unless the environment running Terraform has no private network access to IBM Cloud."
+  default     = "private"
+  validation {
+    condition     = can(regex("^(public|private)$", var.kms_endpoint_type))
+    error_message = "The kms_endpoint_type value must be 'public' or 'private'."
+  }
+}
+
+
 ############################################################################
 # Sample web application
 ############################################################################
